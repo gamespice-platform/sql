@@ -4,7 +4,7 @@ Lets GameSpice addons keep their data in SQLite, PostgreSQL or MySQL/MariaDB, so
 
 A GameSpice addon, MIT, built with Claude Code. The headless suites are `examples/sql_selftest.tscn` (no database) and `examples/sql_live.tscn` (real databases). It sits under the games in [Zee's Games](https://zeesgames.com), which are built on GameSpice addons and run on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/sql/issues).
 
-## Install
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_sql/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-sql in *Project > Project Settings > Plugins*.
@@ -12,17 +12,23 @@ A GameSpice addon, MIT, built with Claude Code. The headless suites are `example
 
 GameSpice Core is the only dependency.
 
-## What is in it
+```bash
+git clone https://github.com/gamespice-platform/sql
+cp -r sql/addons/gs_sql your-project/addons/
+sql/tools/fetch_sqlite.sh your-project   # only for SQLite: installs a pinned godot-sqlite
+```
 
-| Piece | What it is |
-| --- | --- |
-| `GSSqlDriverSqlite` | SQLite through godot-sqlite. One server, one file. |
-| `GSSqlDriverGateway` | PostgreSQL, MySQL/MariaDB or SQLite through a small HTTP gateway running beside the database. Several servers, one database. |
-| `tools/sql_gateway.py` | A reference gateway in Python. It handles one request at a time: fine for a few servers, meant to be copied rather than scaled. |
-| `GSSqlDialect` | Everywhere the databases differ: column types, upserts, placeholders, reserved words. |
-| `GSSqlSchema` | Tables described as data and turned into SQL for each database. |
-| `GSSqlMigrator` | Versioned schema changes, one counter per asset. |
-| `GSSql.from_config` | Builds a driver from a config dictionary, so a server picks its database in a file. |
+## What it does
+
+| Piece | What it is | State |
+| --- | --- | --- |
+| `GSSqlDriverSqlite` | SQLite through godot-sqlite. One server, one file. | Works |
+| `GSSqlDriverGateway` | PostgreSQL, MySQL/MariaDB or SQLite through a small HTTP gateway running beside the database. Several servers, one database. | Works |
+| `tools/sql_gateway.py` | A reference gateway in Python. It handles one request at a time: fine for a few servers, meant to be copied rather than scaled. | Works |
+| `GSSqlDialect` | Everywhere the databases differ: column types, upserts, placeholders, reserved words. | Works |
+| `GSSqlSchema` | Tables described as data and turned into SQL for each database. | Works |
+| `GSSqlMigrator` | Versioned schema changes, one counter per asset. | Works |
+| `GSSql.from_config` | Builds a driver from a config dictionary, so a server picks its database in a file. | Works |
 
 ## Use
 
@@ -65,6 +71,11 @@ GameSpice Timer, GameSpice Moderation, GameSpice Leaderboard, GameSpice Achievem
 | `examples/sql_live.tscn` | Real tables, upserts, emoji and quotes, transactions and migrations against a real database. |
 
 Import the project once, then run each scene headless with Godot. `tools/test_live.sh` runs the live suite on SQLite; set `GS_SQL_PG_DSN` and `GS_SQL_MYSQL_DSN` to include PostgreSQL and MySQL. It also runs other addons' live suites, such as `tools/test_live.sh ../gs-timer res://examples/timer_sql_live.tscn`.
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): GameSpice SQL design.
+- [`docs/history.md`](docs/history.md): GameSpice SQL history.
 
 ## Used by
 
