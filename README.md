@@ -2,11 +2,13 @@
 
 Lets GameSpice addons keep their data in SQLite, PostgreSQL or MySQL/MariaDB, so records, statistics, achievements and bans can live in a real database that several servers share. Godot has no database client of its own; this is the layer that supplies one.
 
+Requires Godot 4.7+.
+
 A GameSpice addon, MIT, built with Claude Code. The headless suites are `examples/sql_selftest.tscn` (no database) and `examples/sql_live.tscn` (real databases). It sits under the games in [Zee's Games](https://zeesgames.com), which are built on GameSpice addons and run on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/sql/issues).
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_sql/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-sql in *Project > Project Settings > Plugins*.
 3. For SQLite, run `tools/fetch_sqlite.sh <your project>`. It installs a pinned, checksummed release of [godot-sqlite](https://github.com/2shady4u/godot-sqlite) (MIT) into `addons/godot-sqlite`. This addon does not ship it.
 
