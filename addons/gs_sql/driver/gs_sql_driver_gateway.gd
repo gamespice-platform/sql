@@ -136,6 +136,7 @@ func batch(statements: Array) -> GSResult:
 	return GSResult.success(int((result.value as Dictionary).get("done", list.size())))
 
 
+# hot-script: rules runs on an event: one awaited HTTP request per load/save. Per-tick work here: WRITE IT IN RUST.
 func _post(route: String, body: Dictionary) -> GSResult:
 	if not _open or http == null:
 		return GSResult.fail(GSError.CODE_STATE, "The gateway is not open.")

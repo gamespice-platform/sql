@@ -59,6 +59,7 @@ func is_open() -> bool:
 
 
 ## Runs a statement that returns no rows.
+# hot-script: rules runs on an event: called by the stores at player load/save, record and schema setup, never per tick. Per-tick work here: WRITE IT IN RUST.
 func execute(sql: String, params: Array = []) -> GSResult:
 	var started := Time.get_ticks_msec()
 	var result: GSResult = await _execute(sql, params)
@@ -132,6 +133,7 @@ func ensure_table(spec: Dictionary) -> GSResult:
 
 
 ## An upsert in this driver's dialect. See [method GSSqlDialect.upsert].
+# hot-script: rules runs on an event: called by the stores at player load/save, record and schema setup, never per tick. Per-tick work here: WRITE IT IN RUST.
 func upsert_sql(
 	table: String,
 	columns: PackedStringArray,
@@ -165,6 +167,7 @@ static func _pair(entry: Variant) -> Array:
 	return [str(list[0]), params]
 
 
+# hot-script: rules runs on an event: called by the stores at player load/save, record and schema setup, never per tick. Per-tick work here: WRITE IT IN RUST.
 func _timed(sql: String, started: int, result: GSResult) -> void:
 	var took := Time.get_ticks_msec() - started
 	if not result.ok:

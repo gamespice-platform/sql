@@ -64,6 +64,7 @@ const RESERVED := [
 ]
 
 
+# hot-script: rules runs on an event: called by the stores at player load/save, record and schema setup, never per tick. Per-tick work here: WRITE IT IN RUST.
 static func name_of(dialect: int) -> String:
 	match dialect:
 		Kind.SQLITE:
