@@ -6,7 +6,6 @@ addons/gs_sql/core/gs_sql_dialect.gd::column_type::hot_gdscript	19
 addons/gs_sql/core/gs_sql_dialect.gd::count_placeholders::hot_gdscript	16
 addons/gs_sql/core/gs_sql_dialect.gd::is_safe_identifier::hot_gdscript	12
 addons/gs_sql/core/gs_sql_dialect.gd::limit_offset::hot_gdscript	1
-addons/gs_sql/core/gs_sql_dialect.gd::name_of::hot_gdscript	8
 addons/gs_sql/core/gs_sql_dialect.gd::numbered::hot_gdscript	24
 addons/gs_sql/core/gs_sql_dialect.gd::quote_ident::hot_gdscript	3
 addons/gs_sql/core/gs_sql_migrator.gd::_apply::hot_gdscript	19
@@ -21,12 +20,10 @@ addons/gs_sql/core/gs_sql_schema.gd::ddl::hot_gdscript	26
 addons/gs_sql/driver/gs_sql_driver.gd::_execute::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver.gd::_pair::hot_gdscript	7
 addons/gs_sql/driver/gs_sql_driver.gd::_query::hot_gdscript	1
-addons/gs_sql/driver/gs_sql_driver.gd::_timed::hot_gdscript	9
 addons/gs_sql/driver/gs_sql_driver.gd::batch::hot_gdscript	10
 addons/gs_sql/driver/gs_sql_driver.gd::dialect::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver.gd::driver_name::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver.gd::ensure_table::hot_gdscript	8
-addons/gs_sql/driver/gs_sql_driver.gd::execute::hot_gdscript	4
 addons/gs_sql/driver/gs_sql_driver.gd::is_available::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver.gd::is_open::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver.gd::migrate::hot_gdscript	1
@@ -35,7 +32,6 @@ addons/gs_sql/driver/gs_sql_driver.gd::query_one::hot_gdscript	5
 addons/gs_sql/driver/gs_sql_driver.gd::query_value::hot_gdscript	8
 addons/gs_sql/driver/gs_sql_driver.gd::supports_transactions::hot_gdscript	1
 addons/gs_sql/driver/gs_sql_driver_gateway.gd::_execute::hot_gdscript	4
-addons/gs_sql/driver/gs_sql_driver_gateway.gd::_post::hot_gdscript	29
 addons/gs_sql/driver/gs_sql_driver_gateway.gd::_query::hot_gdscript	5
 addons/gs_sql/driver/gs_sql_driver_gateway.gd::batch::hot_gdscript	13
 addons/gs_sql/driver/gs_sql_driver_gateway.gd::dialect::hot_gdscript	1
