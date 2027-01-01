@@ -50,6 +50,7 @@ func _init(p_base_url: String = "", p_dialect: int = GSSqlDialect.Kind.POSTGRES)
 	sql_dialect = p_dialect
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func dialect() -> int:
 	return sql_dialect
 
@@ -105,6 +106,7 @@ func supports_transactions() -> bool:
 	return true
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _execute(sql: String, params: Array) -> GSResult:
 	var result := await _post("/query", {"sql": sql, "params": params})
 	if not result.ok:

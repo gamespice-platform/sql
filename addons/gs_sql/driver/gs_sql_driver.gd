@@ -32,6 +32,7 @@ var slow_ms: int = 250
 
 
 ## Which SQL this driver speaks: a [enum GSSqlDialect.Kind] as a plain integer.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func dialect() -> int:
 	return GSSqlDialect.Kind.SQLITE
 
@@ -148,6 +149,7 @@ func migrate(component: String, steps: Array) -> GSResult:
 	return await GSSqlMigrator.new(self).migrate(component, steps)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _execute(_sql: String, _params: Array) -> GSResult:
 	return GSResult.fail(GSError.CODE_UNSUPPORTED, "This driver cannot execute.")
 

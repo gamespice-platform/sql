@@ -243,6 +243,7 @@ static func _skip_quoted(sql: String, start: int) -> int:
 ##
 ## [param update_columns] defaults to every non-key column. Pass an empty array to make it
 ## an insert-or-ignore.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func upsert(
 	dialect: int,
 	table: String,

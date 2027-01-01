@@ -32,6 +32,7 @@ func _init(p_dialect: int = GSSqlDialect.Kind.SQLITE) -> void:
 	sql_dialect = p_dialect
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func dialect() -> int:
 	return sql_dialect
 
@@ -61,6 +62,7 @@ func supports_transactions() -> bool:
 	return true
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _execute(sql: String, params: Array) -> GSResult:
 	statements.append({"sql": sql, "params": params.duplicate()})
 	if fail_next != "":

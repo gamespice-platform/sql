@@ -48,6 +48,7 @@ static func default_path() -> String:
 	return "user://gs.db"
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func dialect() -> int:
 	return GSSqlDialect.Kind.SQLITE
 
@@ -129,6 +130,7 @@ func supports_transactions() -> bool:
 	return true
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _execute(sql: String, params: Array) -> GSResult:
 	if _db == null:
 		return GSResult.fail(GSError.CODE_STATE, "The database is not open.")
