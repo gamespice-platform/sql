@@ -159,22 +159,40 @@ func _query(sql: String, params: Array) -> GSResult:
 
 
 func batch(statements: Array) -> GSResult:
-	if _db == null:
-		return GSResult.fail(GSError.CODE_STATE, "The database is not open.")
-
-	_db.call("query", "BEGIN")
+	var checked := validate_statements(statements)
+	if not checked.ok:
+		return checked
+	var begun := _open_transaction()
+	if not begun.ok:
+		return begun
 	var done := 0
-	for entry in statements:
-		var pair := _pair(entry)
-		if pair.is_empty():
-			continue
+	for pair: Array[Variant] in checked.value:
 		var result: GSResult = await execute(pair[0], pair[1])
 		if not result.ok:
 			_db.call("query", "ROLLBACK")
 			return result.wrap("Statement %d of %d failed; rolled back." % [done + 1, statements.size()])
 		done += 1
-	_db.call("query", "COMMIT")
-	return GSResult.success(done)
+	return _close_transaction(done)
+
+
+# hot-script: rules once per transaction, opens it on the plugin
+func _open_transaction() -> GSResult:
+	if _db == null:
+		return GSResult.fail(GSError.CODE_STATE, "The database is not open.")
+	if not bool(_db.call("query", "BEGIN")):  # perf-lint: allow all once per transaction; the plugin class is optional
+		return GSResult.fail(GSError.CODE_IO, "Could not begin a transaction.", str(_db.get("error_message")))  # perf-lint: allow all once per transaction; the plugin class is optional
+	return GSResult.success(true)
+
+
+## Commits, answering [param done]. A refused COMMIT leaves the transaction open, with
+## every later write inside it, so it is rolled back and reported.
+# hot-script: rules once per transaction, commits or rolls back
+func _close_transaction(done: int) -> GSResult:
+	if bool(_db.call("query", "COMMIT")):  # perf-lint: allow all once per transaction; the plugin class is optional
+		return GSResult.success(done)
+	var why := str(_db.get("error_message"))  # perf-lint: allow all once per transaction; the plugin class is optional
+	_db.call("query", "ROLLBACK")  # perf-lint: allow all once per transaction; the plugin class is optional
+	return GSResult.fail(GSError.CODE_IO, "The commit failed; rolled back.", why)
 
 
 func describe() -> Dictionary:

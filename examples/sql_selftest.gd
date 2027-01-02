@@ -10,10 +10,10 @@ extends Node
 ## godot --headless --path . res://examples/sql_selftest.tscn
 ## [/codeblock]
 
-const CHECKS := 44
+const CHECKS := 52
 
 ## Sections entered against sections that ran to their last line. See docs/testing.md.
-const SECTIONS := 6
+const SECTIONS := 7
 
 var _passed := 0
 var _failed := 0
@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_upsert()
 	await _test_migrator()
 	_test_config()
+	await _test_batch()
 
 	print("")
 	print("%d passed, %d failed" % [_passed, _failed])
@@ -159,6 +160,11 @@ func _test_migrator() -> void:
 	_check("both steps ran", driver.matching("CREATE TABLE IF NOT EXISTS gs_test_rows").size() == 1 and driver.matching("ADD COLUMN extra").size() == 1)
 	var recorded := driver.matching("INSERT INTO gs_sql_migrations")
 	_check("each step is recorded as it lands", recorded.size() == 2 and int(recorded[1]["params"][1]) == 2)
+	var atomic := BatchRecording.new()
+	await atomic.open()
+	atomic.answers = {"SELECT version FROM": []}
+	result = await atomic.migrate("gs_test", steps)
+	_check("a step and its version go in one batch", result.ok and atomic.batches.size() == 2 and str(atomic.batches[1][0]).contains("ADD COLUMN extra") and str(atomic.batches[1][-1]).contains("INSERT INTO gs_sql_migrations"), result)
 
 	driver.clear()
 	driver.answers = {"SELECT version FROM": [{"version": 2}]}
@@ -203,8 +209,63 @@ func _test_config() -> void:
 	_check("a gateway with no url is refused", not GSSql.from_config({"driver": "gateway"}, self).ok)
 	_check("a non-http url is refused", not GSSql.from_config({"driver": "gateway", "url": "file:///etc"}, self).ok)
 	_check("an unknown driver is refused", not GSSql.from_config({"driver": "oracle"}).ok)
+	var public := {"driver": "gateway", "url": "http://db.example.com:8780", "token": "t"}
+	_check("a token over http to a public host is refused", not GSSql.from_config(public, self).ok)
+	_check("https, or saying so, allows it", GSSql.from_config(public.merged({"url": "https://db.example.com"}, true), self).ok and GSSql.from_config(public.merged({"allow_plain_http": true}), self).ok)
+	var trusted := func(url: String) -> bool:
+		var probe := GSSqlDriverGateway.new(url)
+		probe.token = "t"
+		return probe.validate_transport().ok
+	_check("private hosts are recognised", trusted.call("http://10.0.0.5:8780") and trusted.call("http://[::1]:80") and trusted.call("http://sql-gateway/x") and not trusted.call("http://8.8.8.8") and not trusted.call("http://10.0.0.5@example.com"))
 
 	_done()
+
+
+func _test_batch() -> void:
+	_section("batch")
+
+	var recording := GSSqlDriverRecording.new()
+	await recording.open()
+	var result: GSResult = await recording.batch(["DELETE FROM a", 7])
+	_check("a malformed entry fails the batch before it runs", not result.ok and recording.statements.is_empty())
+
+	var sqlite := GSSqlDriverSqlite.new(":memory:")
+	var db := FakeSqlite.new()
+	sqlite._db = db
+	result = await sqlite.batch(["DELETE FROM a"])
+	_check("a committed batch reports its count", result.ok and int(result.value) == 1 and db.log[-1] == "COMMIT", result)
+	db.refuse = "COMMIT"
+	result = await sqlite.batch(["DELETE FROM a"])
+	_check("a failed COMMIT fails and rolls back", not result.ok and db.log[-1] == "ROLLBACK")
+	db.log.clear()
+	db.refuse = "BEGIN"
+	result = await sqlite.batch(["DELETE FROM a"])
+	_check("a failed BEGIN runs nothing", not result.ok and not db.log.has("DELETE FROM a"))
+
+	_done()
+
+
+class BatchRecording extends GSSqlDriverRecording:
+	var batches: Array = []
+
+	func batch(statements_in: Array) -> GSResult:
+		batches.append(statements_in.duplicate(true))
+		return await super.batch(statements_in)
+
+
+## Just enough of the extension's object for [GSSqlDriverSqlite].
+class FakeSqlite extends RefCounted:
+	var log: Array[String] = []
+	var refuse := ""
+	var error_message := "refused"
+	var query_result: Array = [{"n": 1}]
+
+	func query(sql: String) -> bool:
+		log.append(sql)
+		return sql != refuse
+
+	func query_with_bindings(sql: String, _params: Array) -> bool:
+		return query(sql)
 
 
 func _section(title: String) -> void:

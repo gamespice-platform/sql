@@ -59,7 +59,7 @@ echo "a long random token" > gateway.token
 python3 tools/sql_gateway.py --dialect mysql --dsn mysql://user:pass@127.0.0.1:3306/game --token-file gateway.token
 ```
 
-The gateway takes a bearer token on every request. Keep it on a private address or put TLS in front. It is the safer setup anyway: the database password stays on the gateway's machine, and the gateway can connect as a user that only touches the game's tables.
+The gateway takes a bearer token on every request. Keep it on a private address or put TLS in front. A token over plain `http://` is refused unless the host is local or private; `"allow_plain_http": true` overrides that. It is the safer setup anyway: the database password stays on the gateway's machine, and the gateway can connect as a user that only touches the game's tables.
 
 ## Other addons do not need this one
 

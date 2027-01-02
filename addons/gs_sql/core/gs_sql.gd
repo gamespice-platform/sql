@@ -63,6 +63,10 @@ static func from_config(config: Dictionary, host: Node = null) -> GSResult:
 
 			var driver := GSSqlDriverGateway.new(url, dialect)
 			driver.token = str(config.get("token", ""))
+			driver.allow_plain_http = bool(config.get("allow_plain_http", false))
+			var usable := driver.validate_transport()
+			if not usable.ok:
+				return usable
 
 			var http := GSHttp.new()
 			http.name = "SqlGatewayHttp"

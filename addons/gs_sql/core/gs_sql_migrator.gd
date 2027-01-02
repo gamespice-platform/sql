@@ -27,6 +27,12 @@ extends RefCounted
 ## what version three needs. Rolling a server back is then a decision somebody makes
 ## knowingly, rather than a quiet corruption.
 ##
+## [b]A step and its version land together.[/b] A step made of statements and table specs is
+## sent with the version row as one [method GSSqlDriver.batch], so a crash or a failure
+## part-way leaves neither behind (MySQL commits DDL by itself, so there one statement a
+## step is the safe shape). A [Callable] cannot join a batch: its step is recorded after it
+## returns, so it must be safe to run twice.
+##
 ## [b]Two servers migrating one database at once[/b] is the normal case on a community
 ## running several servers against one MySQL. Creation is idempotent; an ADD COLUMN is
 ## not, and the second server's fails. So a failed step re-reads the counter, and if the
@@ -91,8 +97,7 @@ func migrate(component: String, steps: Array) -> GSResult:
 		)
 
 	while current < target:
-		var step: Variant = steps[current]
-		var applied := await _apply(step)
+		var applied := await _setup_step(component, steps[current], current + 1)
 
 		if not applied.ok:
 			# Somebody else may have run this step between our read and our write.
@@ -103,23 +108,42 @@ func migrate(component: String, steps: Array) -> GSResult:
 			return applied.wrap("Migrating %s to %d failed." % [component, current + 1])
 
 		current += 1
-
-		var recorded: GSResult = await driver.execute(
-			driver.upsert_sql(TABLE, PackedStringArray(["component", "version", "applied_at"]),
-				PackedStringArray(["component"])),
-			[component, current, int(Time.get_unix_time_from_system())]
-		)
-		if not recorded.ok:
-			return recorded.wrap("Could not record %s at %d." % [component, current])
-
 		GSLog.info(CHANNEL, "schema migrated", {"component": component, "version": current})
 
 	return GSResult.success(current)
 
 
-func _apply(step: Variant) -> GSResult:
-	var entries: Array = step if step is Array else [step]
+## Applies one step and records [param version] for [param component].
+func _setup_step(component: String, step: Variant, version: int) -> GSResult:
+	var entries: Array[Variant] = step if step is Array else [step]
+	var record: Array[Variant] = [
+		driver.upsert_sql(TABLE, PackedStringArray(["component", "version", "applied_at"]),
+			PackedStringArray(["component"])),
+		[component, version, int(Time.get_unix_time_from_system())],
+	]
 
+	if entries.any(func(entry: Variant) -> bool: return entry is Callable):
+		var applied := await _apply(entries)
+		if not applied.ok:
+			return applied
+		return await driver.execute(record[0], record[1])
+
+	var statements: Array[Variant] = []
+	for entry in entries:
+		if entry is Dictionary:
+			var valid := GSSqlSchema.validate(entry)
+			if not valid.ok:
+				return valid
+			statements.append_array(Array(GSSqlSchema.ddl(entry, driver.dialect())))
+		elif entry is String or (entry is Array and not (entry as Array).is_empty()):
+			statements.append(entry)
+		else:
+			return _make_bad_entry()
+	statements.append(record)
+	return await driver.batch(statements)
+
+
+func _apply(entries: Array[Variant]) -> GSResult:
 	for entry in entries:
 		var result: GSResult
 		if entry is Dictionary:
@@ -132,7 +156,7 @@ func _apply(step: Variant) -> GSResult:
 			var params: Array = entry[1] if (entry as Array).size() > 1 and entry[1] is Array else []
 			result = await driver.execute(str(entry[0]), params)
 		else:
-			return GSResult.fail(GSError.CODE_INVALID, "A migration step has an entry it cannot run.")
+			return _make_bad_entry()
 
 		if result == null or not result.ok:
 			return result if result != null else GSResult.fail(
@@ -140,3 +164,7 @@ func _apply(step: Variant) -> GSResult:
 			)
 
 	return GSResult.success(true)
+
+
+static func _make_bad_entry() -> GSResult:
+	return GSResult.fail(GSError.CODE_INVALID, "A migration step has an entry it cannot run.")
