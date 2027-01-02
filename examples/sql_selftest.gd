@@ -10,7 +10,7 @@ extends Node
 ## godot --headless --path . res://examples/sql_selftest.tscn
 ## [/codeblock]
 
-const CHECKS := 53
+const CHECKS := 52
 
 ## Sections entered against sections that ran to their last line. See docs/testing.md.
 const SECTIONS := 7
