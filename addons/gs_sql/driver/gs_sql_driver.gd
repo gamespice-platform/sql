@@ -103,11 +103,11 @@ func query_value(sql: String, params: Array = [], default: Variant = null) -> GS
 ## pretending: a driver that has transactions overrides this, and a store that needs
 ## atomicity asks [method supports_transactions].
 func batch(statements: Array) -> GSResult:
+	var checked := validate_statements(statements)
+	if not checked.ok:
+		return checked
 	var done := 0
-	for entry in statements:
-		var pair := _pair(entry)
-		if pair.is_empty():
-			continue
+	for pair: Array[Variant] in checked.value:
 		var result: GSResult = await execute(pair[0], pair[1])
 		if not result.ok:
 			return result.wrap("Statement %d of %d failed." % [done + 1, statements.size()])
@@ -163,6 +163,20 @@ static func _pair(entry: Variant) -> Array:
 	var list := entry as Array
 	var params: Array = list[1] if list.size() > 1 and list[1] is Array else []
 	return [str(list[0]), params]
+
+
+## Every entry as [code][sql, params][/code]. One that is neither SQL nor a non-empty
+## array fails the whole batch before anything runs: a skipped statement would leave the
+## rest committing without it.
+static func validate_statements(statements: Array[Variant]) -> GSResult:
+	var out: Array[Variant] = []
+	for entry in statements:
+		var pair := _pair(entry)
+		if pair.is_empty():
+			return GSResult.fail(GSError.CODE_INVALID, "A batch entry is not a statement.",
+				"entry %d of %d" % [out.size() + 1, statements.size()])
+		out.append(pair)
+	return GSResult.success(out)
 
 
 func _timed(sql: String, started: int, result: GSResult) -> void:

@@ -31,6 +31,8 @@ extends GSSqlDriver
 ## [b]The token is a bearer secret[/b] and is only ever sent to the configured URL. Put the
 ## gateway on a private address or behind TLS: over plain HTTP on a public network the
 ## token is readable by anybody on the path, and with it every table the gateway allows.
+## So a token over plain HTTP is refused unless the host is local (see
+## [method validate_transport]) or [member allow_plain_http] says the network is private.
 
 var base_url: String = ""
 
@@ -38,6 +40,9 @@ var base_url: String = ""
 var token: String = ""
 
 var sql_dialect: int = GSSqlDialect.Kind.POSTGRES
+
+## Send the token over plain HTTP to a host [method validate_transport] does not recognise.
+var allow_plain_http: bool = false
 
 ## A [GSHttp] in the scene tree. [HTTPRequest] is a Node, so this driver cannot make its own.
 var http: GSHttp = null
@@ -66,12 +71,46 @@ func is_available() -> GSResult:
 	return GSResult.success(true)
 
 
+## Refuses a token over plain HTTP unless the host is loopback or private: such an IP
+## address, [code]localhost[/code], a single-label name or a local-only suffix.
+func validate_transport() -> GSResult:
+	var url := base_url.strip_edges().to_lower()
+	if token == "" or allow_plain_http or not url.begins_with("http://"):
+		return GSResult.success(true)
+	var host := url.substr(7).get_slice("/", 0).get_slice("?", 0).get_slice("#", 0)
+	host = host.substr(host.rfind("@") + 1)
+	if host.begins_with("["):
+		host = host.get_slice("]", 0).substr(1)
+	elif host.count(":") == 1:
+		host = host.get_slice(":", 0)
+	var local := false
+	if host.is_valid_ip_address() and host.contains(":"):
+		local = host == "::1" or host.begins_with("fc") or host.begins_with("fd") or host.begins_with("fe80:")
+	elif host.is_valid_ip_address():
+		var a := int(host.get_slice(".", 0))
+		var b := int(host.get_slice(".", 1))
+		local = a == 10 or a == 127 or (a == 172 and b >= 16 and b <= 31) or (a == 192 and b == 168) \
+			or (a == 169 and b == 254) or (a == 100 and b >= 64 and b <= 127)
+	elif host != "":
+		local = not host.contains(".") or host.ends_with(".localhost") or host.ends_with(".local") \
+			or host.ends_with(".internal") or host.ends_with(".lan") or host.ends_with(".home.arpa")
+	if local:
+		return GSResult.success(true)
+	return GSResult.fail(
+		GSError.CODE_INVALID, "The gateway token would cross the network in plain text.",
+		"use https, a private address, or set allow_plain_http"
+	)
+
+
 ## Checks the gateway answers, so a wrong URL or token is found at boot and not on the
 ## first record somebody sets.
 func open() -> GSResult:
 	var available := is_available()
 	if not available.ok:
 		return available
+	var safe := validate_transport()
+	if not safe.ok:
+		return safe
 	if http == null:
 		return GSResult.fail(
 			GSError.CODE_STATE, "A SQL gateway driver needs a GSHttp.",
@@ -121,11 +160,10 @@ func _query(sql: String, params: Array) -> GSResult:
 
 
 func batch(statements: Array) -> GSResult:
-	var list: Array = []
-	for entry in statements:
-		var pair := _pair(entry)
-		if not pair.is_empty():
-			list.append({"sql": pair[0], "params": pair[1]})
+	var checked := validate_statements(statements)
+	if not checked.ok:
+		return checked
+	var list: Array = (checked.value as Array).map(func(p: Array) -> Dictionary: return {"sql": p[0], "params": p[1]})
 	if list.is_empty():
 		return GSResult.success(0)
 	var started := Time.get_ticks_msec()
